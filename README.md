@@ -1,38 +1,50 @@
-# Vehicle Counting Tool (PyQt + SQLite)
+# Công Cụ Đếm Xe (PyQt + SQLite)
 
-Desktop app to:
+Ứng dụng desktop giúp đếm xe trong ảnh với YOLO, có giao diện để kiểm tra và chỉnh sửa thủ công.
 
-- Select a YOLO model (`0 = car`, `1 = motorcycle`)
-- Select an image folder
-- Auto-label all images with YOLO
-- Show bounding boxes for review
-- Let user correct final vehicle counts manually
-- Save progress to SQLite
-- Export final counts to JSON
+## Chức năng chính
 
-## Tech Stack
+- Chọn thư mục chứa ảnh
+- Chọn model YOLO (khuyến nghị dùng `model.pt`, quy ước class cố định: `0 = car`, `1 = motorcycle`)
+- Tự động nhận diện và gán nhãn tất cả ảnh
+- Hiển thị bounding box hoặc tâm bbox để review
+- Cho phép sửa lại số lượng xe thủ công
+- Lưu tiến độ theo từng ảnh vào SQLite
+- Xuất kết quả cuối cùng ra JSON
+- Chuyển file JSON kết quả sang CSV bằng script riêng
+
+## Công nghệ sử dụng
 
 - Python 3.10+
 - PyQt5
-- SQLite3 (built-in)
+- SQLite3 (có sẵn trong Python)
 - Ultralytics YOLO
 - OpenCV
+- Pandas (để chuyển JSON sang CSV)
 
-## Install
+## Cài đặt
 
 ```bash
 pip install -r requirements.txt
 ```
 
-## Run
+## Chạy ứng dụng đếm xe
 
 ```bash
 python app.py
 ```
 
-## Output JSON format
+## Quy trình sử dụng nhanh
 
-Each item:
+1. Chọn thư mục ảnh trước bằng nút `Browse Image Folder`.
+2. Chọn model sau bằng nút `Browse Model` và chọn đúng file `model.pt`.
+3. (Tùy chọn) Điều chỉnh `Confidence` nếu cần.
+4. Bấm `Auto Label` để chạy nhận diện.
+5. Kiểm tra kết quả, chỉnh lại số lượng nếu cần rồi bấm `Save Current` để lưu và chuyển ảnh tiếp theo.
+
+## Định dạng JSON đầu ra
+
+Mỗi phần tử có dạng:
 
 ```json
 {
@@ -42,10 +54,27 @@ Each item:
 }
 ```
 
-## Notes
+## Chuyển JSON sang CSV
 
-- Model class mapping is fixed as requested:
+Script: `json_to_csv.py`
+
+Chạy với đường dẫn mặc định:
+
+```bash
+python json_to_csv.py
+```
+
+Lệnh trên sẽ đọc `vehicle_counts.json` và tạo `vehicle_counts.csv` trong cùng thư mục.
+
+Chạy với file tùy chỉnh:
+
+```bash
+python json_to_csv.py duong_dan_input.json duong_dan_output.csv
+```
+
+## Lưu ý
+
+- Mapping class được cố định trong app:
   - `0`: car
   - `1`: motorcycle
-- Auto-label shows boxes and class labels directly on the image.
-- User can adjust final counts when YOLO misses vehicles.
+- Sau khi auto-label, bạn nên review lại và bấm Save Current để đánh dấu ảnh đã chốt số liệu.

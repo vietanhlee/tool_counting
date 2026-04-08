@@ -564,14 +564,29 @@ class VehicleCountingApp(QMainWindow):
 
     def _save_current(self):
         if self.current_index < 0 or self.current_index >= len(self.items):
-            QMessageBox.information(self, "No data", "No selected image to save.")
             return
+
+        current_row = self.image_list.currentRow()
+        filter_mode = self.filter_combo.currentData()
 
         item = self.items[self.current_index]
         item["is_saved"] = True
         self.db.upsert_result(self.current_folder, item)
         self._refresh_list_text(self.current_index)
-        QMessageBox.information(self, "Saved", f"Saved counts for {item['image_name']}")
+
+        if self.image_list.count() == 0:
+            return
+
+        if current_row < 0:
+            self.image_list.setCurrentRow(0)
+            return
+
+        if filter_mode == "unsaved":
+            next_row = min(current_row, self.image_list.count() - 1)
+        else:
+            next_row = min(current_row + 1, self.image_list.count() - 1)
+
+        self.image_list.setCurrentRow(next_row)
 
     def _go_previous(self):
         if self.image_list.count() == 0:
@@ -592,17 +607,39 @@ class VehicleCountingApp(QMainWindow):
             QMessageBox.information(self, "No data", "Please run auto-label first.")
             return
 
+        mode_box = QMessageBox(self)
+        mode_box.setWindowTitle("Export JSON")
+        mode_box.setText("Chon pham vi du lieu can xuat")
+        all_btn = mode_box.addButton("Xuat tat ca", QMessageBox.AcceptRole)
+        saved_btn = mode_box.addButton("Chi xuat file da gan", QMessageBox.ActionRole)
+        cancel_btn = mode_box.addButton(QMessageBox.Cancel)
+        mode_box.setDefaultButton(all_btn)
+        mode_box.exec_()
+
+        clicked = mode_box.clickedButton()
+        if clicked is None or clicked == cancel_btn:
+            return
+
+        export_saved_only = clicked == saved_btn
+        source_items = self.items if not export_saved_only else [item for item in self.items if item.get("is_saved", False)]
+
+        if not source_items:
+            QMessageBox.information(self, "No data", "Khong co file da gan de xuat JSON.")
+            return
+
+        default_file_name = "vehicle_counts_saved.json" if export_saved_only else "vehicle_counts.json"
+
         out_path, _ = QFileDialog.getSaveFileName(
             self,
             "Export JSON",
-            "vehicle_counts.json",
+            default_file_name,
             "JSON Files (*.json)",
         )
         if not out_path:
             return
 
         data = []
-        for item in self.items:
+        for item in source_items:
             data.append(
                 {
                     "image_name": item["image_name"],
@@ -614,7 +651,7 @@ class VehicleCountingApp(QMainWindow):
         try:
             with open(out_path, "w", encoding="utf-8") as f:
                 json.dump(data, f, ensure_ascii=False, indent=2)
-            QMessageBox.information(self, "Export success", f"JSON exported to:\n{out_path}")
+            QMessageBox.information(self, "Export success", f"JSON exported ({len(data)} items) to:\n{out_path}")
         except Exception as ex:
             QMessageBox.critical(self, "Export error", f"Cannot export JSON:\n{ex}")
 
